@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Phone Emulator</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at top, #1e293b, #0f172a);
+      color: #fff;
+      padding: 20px;
+    }
+
+    .controls-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+      justify-content: center;
+      max-width: 420px;
+      width: 100%;
+    }
+
+    .controls-bar input {
+      flex: 1;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #fff;
+      outline: none;
+      font-size: 14px;
+    }
+
+    .controls-bar input:focus {
+      border-color: #38bdf8;
+    }
+
+    .controls-bar button {
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: none;
+      background: #38bdf8;
+      color: #0f172a;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .controls-bar button:hover {
+      background: #7dd3fc;
+    }
+
+    .controls-bar button.secondary {
+      background: #334155;
+      color: #fff;
+    }
+
+    .controls-bar button.secondary:hover {
+      background: #475569;
+    }
+
+    /* Phone Frame */
+    .phone {
+      width: 375px;
+      height: 750px;
+      background: #000;
+      border-radius: 48px;
+      padding: 12px;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.7), inset 0 0 0 2px #334155;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .screen {
+      flex: 1;
+      background: linear-gradient(135deg, #1d4ed8, #7c3aed, #db2777);
+      border-radius: 36px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    /* Status Bar & Dynamic Island */
+    .status-bar {
+      height: 40px;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 600;
+      background: rgba(0, 0, 0, 0.2);
+      z-index: 10;
+      flex-shrink: 0;
+    }
+
+    .island {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100px;
+      height: 24px;
+      background: #000;
+      border-radius: 20px;
+      z-index: 20;
+    }
+
+    /* Home Screen */
+    .home-screen {
+      flex: 1;
+      padding: 30px 24px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      grid-auto-rows: min-content;
+      gap: 20px 12px;
+      align-content: start;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: transform 0.15s;
+    }
+
+    .app:hover {
+      transform: scale(1.08);
+    }
+
+    .app-icon {
+      width: 58px;
+      height: 58px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    }
+
+    .app-name {
+      font-size: 11px;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+      text-align: center;
+    }
+
+    .snap-icon {
+      background: #fffc00;
+      color: #000;
+    }
+
+    .browser-icon {
+      background: #ffffff;
+      color: #2563eb;
+    }
+
+    .wiki-icon {
+      background: #f8fafc;
+      color: #0f172a;
+      font-weight: bold;
+    }
+
+    /* Browser / App View */
+    .app-view {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      background: #fff;
+      position: relative;
+    }
+
+    .app-view.active {
+      display: flex;
+    }
+
+    .app-view iframe {
+      flex: 1;
+      width: 100%;
+      border: none;
+      background: #fff;
+    }
+
+    /* Snapchat Overlay Card (explains iframe block & offers 1-click popup) */
+    .snap-overlay {
+      position: absolute;
+      inset: 0;
+      background: #fffc00;
+      color: #000;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 28px;
+      z-index: 5;
+    }
+
+    .snap-overlay.active {
+      display: flex;
+    }
+
+    .snap-overlay .ghost {
+      font-size: 72px;
+      margin-bottom: 12px;
+    }
+
+    .snap-overlay h2 {
+      font-size: 24px;
+      margin-bottom: 8px;
+    }
+
+    .snap-overlay p {
+      font-size: 13px;
+      line-height: 1.5;
+      color: #333;
+      margin-bottom: 20px;
+    }
+
+    .snap-btn {
+      width: 100%;
+      padding: 14px;
+      border-radius: 999px;
+      border: none;
+      background: #000;
+      color: #fff;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-bottom: 10px;
+    }
+
+    .snap-btn.outline {
+      background: transparent;
+      color: #000;
+      border: 2px solid #000;
+    }
+
+    /* Bottom Home Bar */
+    .home-bar-container {
+      height: 28px;
+      background: rgba(0, 0, 0, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .home-bar {
+      width: 120px;
+      height: 5px;
+      background: #fff;
+      border-radius: 999px;
+      opacity: 0.85;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- External Emulator Controls -->
+  <div class="controls-bar">
+    <input
+      type="text"
+      id="urlInput"
+      placeholder="Enter website (e.g. wikipedia.org)"
+      value="https://www.wikipedia.org"
+    />
+    <button onclick="loadSite()">Go</button>
+    <button class="secondary" onclick="openMobilePopup()" title="Open in a phone-sized popup window (bypasses iframe blocks)">
+      Pop-Out
+    </button>
+  </div>
+
+  <!-- Phone Emulator -->
+  <div class="phone">
+    <div class="screen">
+      <div class="island"></div>
+
+      <!-- Status Bar -->
+      <div class="status-bar">
+        <span id="clock">12:00</span>
+        <span>5G 100%</span>
+      </div>
+
+      <!-- Home Screen -->
+      <div class="home-screen" id="homeScreen">
+        <div class="app" onclick="openSnapchat()">
+          <div class="app-icon snap-icon">👻</div>
+          <span class="app-name">Snapchat</span>
+        </div>
+
+        <div class="app" onclick="openUrl('https://www.wikipedia.org')">
+          <div class="app-icon wiki-icon">W</div>
+          <span class="app-name">Wikipedia</span>
+        </div>
+
+        <div class="app" onclick="loadSite()">
+          <div class="app-icon browser-icon">🌐</div>
+          <span class="app-name">Browser</span>
+        </div>
+      </div>
+
+      <!-- Active App / Browser View -->
+      <div class="app-view" id="appView">
+        <iframe id="browserFrame" sandbox="allow-same-origin allow-scripts allow-forms allow-popups"></iframe>
+
+        <!-- Snapchat Login & Launch Overlay -->
+        <div class="snap-overlay" id="snapOverlay">
+          <div class="ghost">👻</div>
+          <h2>Snapchat</h2>
+          <p>
+            Snapchat blocks embedded iframes for security. Tap below to launch Snapchat Web in a mobile-sized window so you can log in normally.
+          </p>
+          <button class="snap-btn" onclick="openMobilePopup('https://web.snapchat.com')">
+            Log in & Open Snapchat
+          </button>
+          <button class="snap-btn outline" onclick="tryIframe('https://web.snapchat.com')">
+            Try Inside Frame Anyway
+          </button>
+        </div>
+      </div>
+
+      <!-- Bottom Home Bar (click to return Home) -->
+      <div class="home-bar-container" onclick="goHome()" title="Go to Home Screen">
+        <div class="home-bar"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const homeScreen = document.getElementById("homeScreen");
+    const appView = document.getElementById("appView");
+    const browserFrame = document.getElementById("browserFrame");
+    const snapOverlay = document.getElementById("snapOverlay");
+    const urlInput = document.getElementById("urlInput");
+    const clock = document.getElementById("clock");
+
+    function updateClock() {
+      const now = new Date();
+      clock.textContent = now.toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+    }
+    updateClock();
+    setInterval(updateClock, 30000);
+
+    function normalizeUrl(input) {
+      let url = input.trim();
+      if (!url) return "";
+      if (!/^https?:\/\//i.test(url)) {
+        url = "https://" + url;
+      }
+      return url;
+    }
+
+    function openUrl(url) {
+      urlInput.value = url;
+      snapOverlay.classList.remove("active");
+      homeScreen.style.display = "none";
+      appView.classList.add("active");
+      browserFrame.src = url;
+    }
+
+    function loadSite() {
+      const url = normalizeUrl(urlInput.value);
+      if (!url) return;
+      openUrl(url);
+    }
+
+    function openSnapchat() {
+      urlInput.value = "https://web.snapchat.com";
+      homeScreen.style.display = "none";
+      appView.classList.add("active");
+      snapOverlay.classList.add("active");
+      browserFrame.src = "about:blank";
+    }
+
+    function tryIframe(url) {
+      snapOverlay.classList.remove("active");
+      browserFrame.src = url;
+    }
+
+    function goHome() {
+      appView.classList.remove("active");
+      snapOverlay.classList.remove("active");
+      homeScreen.style.display = "grid";
+      browserFrame.src = "about:blank";
+    }
+
+    function openMobilePopup(forcedUrl) {
+      const url = forcedUrl || normalizeUrl(urlInput.value);
+      if (!url) return;
+      window.open(
+        url,
+        "MobileEmulatorWindow",
+        "width=390,height=800,menubar=no,toolbar=no,location=yes,status=no,resizable=yes,scrollbars=yes"
+      );
+    }
+
+    urlInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") loadSite();
+    });
+  </script>
+</body>
+</html>
